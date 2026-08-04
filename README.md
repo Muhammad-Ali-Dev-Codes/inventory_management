@@ -1,36 +1,90 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Inventory Management System
 
-## Getting Started
+Single-store inventory ERP built with **Next.js 16**, **Supabase**, **TanStack Query**, and **TypeScript**. Tracks suppliers, products, stock in/out, and an immutable transaction audit trail.
 
-First, run the development server:
+## Quick start
+
+### Prerequisites
+
+- Node.js 20+
+- A [Supabase](https://supabase.com) project
+
+### 1. Clone and install
+
+```bash
+git clone <repo-url> inventory-management
+cd inventory-management
+npm ci
+```
+
+### 2. Environment
+
+Copy the example env and fill in your Supabase credentials:
+
+```bash
+cp .env.example .env.local
+```
+
+| Variable | Description |
+|----------|-------------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL (Settings → API) |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon/public key |
+
+### 3. Database
+
+Apply migrations in canonical order (requires `psql`):
+
+```bash
+DATABASE_URL="postgresql://postgres.[ref]:[password]@...supabase.com:6543/postgres" \
+  npm run db:migrate
+```
+
+See [`docs/migrations/README.md`](docs/migrations/README.md) for the full migration guide.
+
+### 4. Run locally
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000), register an account, and start with **Suppliers → Categories → Products → Stock In**.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Description |
+|---------|-------------|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Start production server |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript (`tsc --noEmit`) |
+| `npm test` | Vitest unit/integration tests |
+| `npm run db:migrate` | Apply SQL migrations via `psql` |
 
-## Learn More
+## Architecture
 
-To learn more about Next.js, take a look at the following resources:
+Four-layer feature modules:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+Page → Component → Hook → Service → Repository → Supabase (RLS)
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Each domain lives under `src/features/{entity}/`. Shared UI is in `src/shared/ui/`.
 
-## Deploy on Vercel
+Key docs:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- [`AGENTS.md`](AGENTS.md) — living project context
+- [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md) — engineering contract
+- [`docs/AUDIT_REMEDIATION.md`](docs/AUDIT_REMEDIATION.md) — path to production-grade score
+- [`docs/architecture.md`](docs/architecture.md) — system design
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Health check
+
+```
+GET /api/health
+→ { "status": "ok", "version": "0.1.0", "timestamp": "...", "uptime": 123 }
+```
+
+## License
+
+Private — all rights reserved.

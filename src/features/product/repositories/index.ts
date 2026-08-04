@@ -1,0 +1,1 @@
+export { productRepo } from "./product-repo"
