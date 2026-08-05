@@ -2,11 +2,14 @@ import { describe, it, expect } from "vitest";
 import { registerSchema, loginSchema } from "../schemas/authSchema";
 
 describe("registerSchema", () => {
+  const validPassword = "Password1!";
+
   it("accepts valid input", () => {
     const result = registerSchema.safeParse({
       name: "John",
       email: "john@example.com",
-      password: "password123",
+      password: validPassword,
+      confirmPassword: validPassword,
     });
     expect(result.success).toBe(true);
   });
@@ -15,7 +18,8 @@ describe("registerSchema", () => {
     const result = registerSchema.safeParse({
       name: "J",
       email: "john@example.com",
-      password: "password123",
+      password: validPassword,
+      confirmPassword: validPassword,
     });
     expect(result.success).toBe(false);
   });
@@ -24,7 +28,8 @@ describe("registerSchema", () => {
     const result = registerSchema.safeParse({
       name: "John",
       email: "not-an-email",
-      password: "password123",
+      password: validPassword,
+      confirmPassword: validPassword,
     });
     expect(result.success).toBe(false);
   });
@@ -33,16 +38,28 @@ describe("registerSchema", () => {
     const result = registerSchema.safeParse({
       name: "John",
       email: "john@example.com",
-      password: "12345",
+      password: "Ab1!",
+      confirmPassword: "Ab1!",
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects password without letters", () => {
+  it("rejects password without uppercase", () => {
     const result = registerSchema.safeParse({
       name: "John",
       email: "john@example.com",
-      password: "12345678",
+      password: "lowercase1!",
+      confirmPassword: "lowercase1!",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects password without lowercase", () => {
+    const result = registerSchema.safeParse({
+      name: "John",
+      email: "john@example.com",
+      password: "UPPERCASE1!",
+      confirmPassword: "UPPERCASE1!",
     });
     expect(result.success).toBe(false);
   });
@@ -51,7 +68,18 @@ describe("registerSchema", () => {
     const result = registerSchema.safeParse({
       name: "John",
       email: "john@example.com",
-      password: "abcdefgh",
+      password: "NoNumbers!!",
+      confirmPassword: "NoNumbers!!",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects password without special character", () => {
+    const result = registerSchema.safeParse({
+      name: "John",
+      email: "john@example.com",
+      password: "NoSpecial1",
+      confirmPassword: "NoSpecial1",
     });
     expect(result.success).toBe(false);
   });
@@ -60,7 +88,8 @@ describe("registerSchema", () => {
     const result = registerSchema.safeParse({
       name: "John",
       email: "john@example.com",
-      password: "a".repeat(129) + "1",
+      password: "A".repeat(120) + "1!",
+      confirmPassword: "A".repeat(120) + "1!",
     });
     expect(result.success).toBe(false);
   });
@@ -70,8 +99,38 @@ describe("registerSchema", () => {
       name: "",
       email: "",
       password: "",
+      confirmPassword: "",
     });
     expect(result.success).toBe(false);
+  });
+
+  it("rejects mismatched passwords", () => {
+    const result = registerSchema.safeParse({
+      name: "John",
+      email: "john@example.com",
+      password: validPassword,
+      confirmPassword: "Different1!",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects missing confirmPassword", () => {
+    const result = registerSchema.safeParse({
+      name: "John",
+      email: "john@example.com",
+      password: validPassword,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts password with all special characters", () => {
+    const result = registerSchema.safeParse({
+      name: "John",
+      email: "john@example.com",
+      password: "Test@123$",
+      confirmPassword: "Test@123$",
+    });
+    expect(result.success).toBe(true);
   });
 });
 

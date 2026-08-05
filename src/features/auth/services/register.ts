@@ -15,6 +15,7 @@ export async function register(
     name: formData.get("name") as string,
     email: formData.get("email") as string,
     password: formData.get("password") as string,
+    confirmPassword: formData.get("confirmPassword") as string,
   };
 
   const validation = registerSchema.safeParse(rawData);
