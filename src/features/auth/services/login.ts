@@ -7,6 +7,47 @@ import { loginSchema } from "../schemas/authSchema";
 import { checkRateLimit, getClientIp } from "./rate-limit";
 import type { AuthResponse } from "../types";
 
+async function ensureProfileAndStore(
+  supabase: Awaited<ReturnType<typeof createServerSupabase>>,
+  userId: string,
+  email: string,
+  name: string,
+): Promise<void> {
+  const { data: existing } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", userId)
+    .single();
+
+  if (existing) return;
+
+  const { data: store } = await supabase
+    .from("stores")
+    .select("id")
+    .eq("owner_id", userId)
+    .single();
+
+  let storeId = store?.id;
+
+  if (!storeId) {
+    const { data: newStore } = await supabase
+      .from("stores")
+      .insert({ name: `${name || "My"}'s Store`, owner_id: userId })
+      .select("id")
+      .single();
+    storeId = newStore?.id;
+  }
+
+  if (storeId) {
+    await supabase.from("profiles").upsert({
+      id: userId,
+      email,
+      name,
+      store_id: storeId,
+    });
+  }
+}
+
 export async function login(
   _prevState: AuthResponse,
   formData: FormData,
@@ -34,13 +75,18 @@ export async function login(
 
   const supabase = await createServerSupabase();
 
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
     password,
   });
 
   if (error) {
     return { success: false, error: error.message };
+  }
+
+  if (data.user) {
+    const name = (data.user.user_metadata as Record<string, string>)?.name ?? "";
+    await ensureProfileAndStore(supabase, data.user.id, email, name);
   }
 
   redirect("/dashboard");

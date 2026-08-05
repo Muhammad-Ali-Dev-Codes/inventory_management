@@ -1,7 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { createBrowserSupabase } from "@/shared/lib/supabase-browser"
 import { useAuth } from "@/features/auth/hooks"
 import { logout } from "@/features/auth/services/logout"
 import { Card, CardHeader, CardBody } from "@/shared/ui/Card"
@@ -9,31 +7,13 @@ import { Button } from "@/shared/ui/Button"
 import { Skeleton } from "@/shared/ui/Skeleton"
 import { Mail, Store, Calendar, LogOut } from "lucide-react"
 
-interface ProfileMeta {
-  createdAt: string | null
-}
-
 export function ProfileClient() {
-  const { user } = useAuth()
-  const [meta, setMeta] = useState<ProfileMeta>({ createdAt: null })
-
-  useEffect(() => {
-    if (!user?.id) return
-    const supabase = createBrowserSupabase()
-    supabase
-      .from("profiles")
-      .select("created_at")
-      .eq("id", user.id)
-      .single()
-      .then(({ data }) => {
-        setMeta({ createdAt: data?.created_at ?? null })
-      })
-  }, [user?.id])
+  const { user, isLoading } = useAuth()
 
   const initial = user?.name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || "U"
   const displayName = user?.name || user?.email?.split("@")[0] || "User"
-  const memberSince = meta.createdAt
-    ? new Date(meta.createdAt).toLocaleDateString(undefined, {
+  const memberSince = user?.createdAt
+    ? new Date(user.createdAt).toLocaleDateString(undefined, {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -42,6 +22,31 @@ export function ProfileClient() {
 
   const handleSignOut = () => {
     logout()
+  }
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <div className="mb-6">
+          <Skeleton className="h-8 w-32" />
+          <Skeleton className="mt-2 h-4 w-48" />
+        </div>
+        <Card>
+          <CardBody className="flex flex-col items-center gap-6 pt-8 sm:flex-row sm:items-start">
+            <Skeleton className="h-20 w-20 rounded-full" />
+            <div className="w-full space-y-4">
+              <Skeleton className="h-5 w-40" />
+              <Skeleton className="h-4 w-56" />
+              <div className="space-y-3 pt-4 border-t border-gray-100">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    )
   }
 
   return (
@@ -61,7 +66,7 @@ export function ProfileClient() {
           <div className="w-full space-y-4">
             <div>
               <p className="text-base font-semibold text-gray-900">{displayName}</p>
-              <p className="text-sm text-gray-500">{user?.email ?? "Loading email…"}</p>
+              <p className="text-sm text-gray-500">{user?.email ?? "No email"}</p>
             </div>
 
             <dl className="divide-y divide-gray-100 border-t border-gray-100">
@@ -76,7 +81,7 @@ export function ProfileClient() {
                   <Store className="h-4 w-4" /> Store ID
                 </dt>
                 <dd className="max-w-[60%] truncate font-mono text-sm text-gray-900">
-                  {user?.storeId ? user.storeId : "No store assigned"}
+                  {user?.storeId || "No store assigned"}
                 </dd>
               </div>
               <div className="flex items-center justify-between py-3">
@@ -84,11 +89,7 @@ export function ProfileClient() {
                   <Calendar className="h-4 w-4" /> Member since
                 </dt>
                 <dd className="text-sm text-gray-900">
-                  {memberSince ? (
-                    memberSince
-                  ) : (
-                    <Skeleton className="h-4 w-24" />
-                  )}
+                  {memberSince ? memberSince : "—"}
                 </dd>
               </div>
             </dl>

@@ -43,8 +43,9 @@ function getUserFromCookie(): AuthUser | null {
     return {
       id: (payload.sub as string) ?? "",
       email: (payload.email as string) ?? "",
-      name: "",
-      storeId: "",
+      name: localStorage.getItem("offline_user_name") ?? "",
+      storeId: localStorage.getItem("offline_store_id") ?? "",
+      createdAt: localStorage.getItem("offline_created_at") ?? "",
     };
   } catch {
     return null;
@@ -63,7 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data?.user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("name, store_id")
+          .select("name, store_id, created_at")
           .eq("id", data.user.id)
           .single();
 
@@ -72,6 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           email: data.user.email ?? "",
           name: profile?.name ?? "",
           storeId: profile?.store_id ?? "",
+          createdAt: profile?.created_at ?? "",
         };
         setUser(authUser);
 
@@ -81,6 +83,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         if (authUser.name) {
           localStorage.setItem("offline_user_name", authUser.name);
+        }
+        if (authUser.createdAt) {
+          localStorage.setItem("offline_created_at", authUser.createdAt);
         }
         setIsLoading(false);
         return;
@@ -92,9 +97,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Offline fallback: decode JWT from cookie
     const cookieUser = getUserFromCookie();
     if (cookieUser) {
-      // Restore persisted profile data
-      cookieUser.storeId = localStorage.getItem("offline_store_id") ?? "";
-      cookieUser.name = localStorage.getItem("offline_user_name") ?? "";
       setUser(cookieUser);
     }
     setIsLoading(false);

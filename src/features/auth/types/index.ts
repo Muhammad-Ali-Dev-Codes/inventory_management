@@ -15,6 +15,7 @@ export interface AuthUser {
   email: string;
   name: string;
   storeId: string;
+  createdAt: string;
 }
 
 export interface AuthResponse {
